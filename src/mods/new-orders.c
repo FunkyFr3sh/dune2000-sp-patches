@@ -4,7 +4,7 @@
 void GenerateBuildingSetRallyPointOrder(unsigned char side_id, int operation, int x, int y)
 {
   Building *building;
-  Orderdata order;
+  Orderdata order = {0};
 
   order.__ObjectsServed1 = gGameTicks;
   order.OrderType = eOrderType_42_BUILDINGSETRALLYPOINT;
