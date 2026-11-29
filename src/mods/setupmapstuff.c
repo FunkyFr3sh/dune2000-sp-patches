@@ -487,6 +487,8 @@ void Mod__setupmapstuff()
     _DebugTiles = 1;
   if (DebugFeatures & DEBUGFEATURE_DEBUG_UNIT_PATH)
     _DebugOn_Pathfind_WinLose_DebugNewGame = 1;
+  if (DebugFeatures & DEBUGFEATURE_AUTOSAVE)
+    _DoQuicksave = 1;
 
   if ( _SpawnLocationCount != 8 && (gGameType == GAME_SKIRMISH || _IsMultiplayer) )
   {

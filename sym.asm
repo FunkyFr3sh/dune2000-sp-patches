@@ -442,6 +442,7 @@ setcglob 0x007984D4, BitsPerPixelChanged
 setcglob 0x007984D8, MenuDraw_FromTopPixel		;       int MenuDraw::FromTopPixel
 setcglob 0x007984DC, _palette_ptr_7984DC
 setcglob 0x007984E0, _PalettePtr
+setcglob 0x007984E8, _DoQuicksave
 setcglob 0x00798510, WindowActivated
 setcglob 0x00798520, _MouseLeftState
 setcglob 0x00798524, _MouseLeftDown

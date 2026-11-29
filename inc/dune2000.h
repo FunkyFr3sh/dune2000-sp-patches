@@ -267,7 +267,8 @@ enum eDebugFeatures
   DEBUGFEATURE_DEBUG_UNIT_PATH = 0x80,
   DEBUGFEATURE_SHOW_SELECTED_UNIT_DATA = 0x100,
   DEBUGFEATURE_SHOW_SELECTED_BUILDING_DATA = 0x200,
-  DEBUGFEATURE_ENABLE_EVENT_PROFILING = 0x400
+  DEBUGFEATURE_ENABLE_EVENT_PROFILING = 0x400,
+  DEBUGFEATURE_AUTOSAVE = 0x800
 };
 
 // ### Variables ###
@@ -639,6 +640,7 @@ extern bool                 BitsPerPixelChanged;
 
 extern char *               _palette_ptr_7984DC;
 extern unsigned char *      _PalettePtr;
+extern char                 _DoQuicksave;
 
 extern int                  _MouseLeftState;
 extern int                  _MouseLeftDown;
