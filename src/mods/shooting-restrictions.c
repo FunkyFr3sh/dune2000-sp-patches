@@ -1,5 +1,6 @@
 #include "macros/patch.h"
 #include "dune2000.h"
+#include "utils.h"
 #include "extended-tileset.h"
 #include "extended-templates.h"
 
@@ -207,13 +208,101 @@ char Ext__NewBestBullet(char primary_weapon, char secondary_weapon, int priority
     return primary_weapon;
   if (priority == 2)
     return secondary_weapon;
-  if (priority == 1)
+  if (priority == 1 || priority == 3)
     return primary_weapon;
   if ( _templates_bulletattribs[(int)primary_weapon].__Damage
      * (unsigned int)(unsigned char)_WarheadData[(unsigned char)_templates_bulletattribs[(int)primary_weapon].Warhead].Verses[armour_type] > _templates_bulletattribs[(int)secondary_weapon].__Damage * (unsigned int)(unsigned char)_WarheadData[(unsigned char)_templates_bulletattribs[(int)secondary_weapon].Warhead].Verses[armour_type] )
     return primary_weapon;
   else
     return secondary_weapon;
+}
+
+void ShootFromWeapon(int bullet_type, int firer_side_id, int firer_index, int firer_xpos, int firer_ypos, int target_side_id, int target_index, int target_xpos, int target_ypos, int direction, bool double_shot, int shoot_xoffset, int shoot_yoffset, int shoot_offset, int shoot_angle, int muzzle_flash_explosion_type, int muzzle_flash_ypos)
+{
+  // Play sound
+  PlaySoundAt(_templates_bulletattribs[bullet_type].__FiringSound, firer_xpos >> 5, firer_ypos >> 5);
+  // Get inaccuracy
+  int distance_squared = (firer_ypos - target_ypos) * (firer_ypos - target_ypos) + (firer_xpos - target_xpos) * (firer_xpos - target_xpos);
+  int distance = sqrt((double)distance_squared);
+  int inaccuracy = ((_templates_bulletattribs[bullet_type].Inaccuracy?_templates_bulletattribs[bullet_type].Inaccuracy:16) * distance) / 128;
+  bool is_muzzle_flash_explosion = (_templates_Explosiondata_AnimationArtFlags[muzzle_flash_explosion_type] & EXPFLAGS_400_MUZZLE_FLASH) != 0;
+  // Single shot
+  if ( !double_shot )
+  {
+    int source_xpos = (_sinValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + firer_xpos + shoot_xoffset;
+    int source_ypos = (_cosValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + firer_ypos + shoot_yoffset;
+    int dest_xpos;
+    int dest_ypos;
+    bool is_outside_of_map;
+    int num_attempts = 0;
+    do { // Make sure the bullet will not end up outside of map
+      dest_xpos = target_xpos;
+      dest_ypos = target_ypos;
+      if ( inaccuracy )
+      {
+        dest_xpos += rand() % (2 * inaccuracy) - inaccuracy;
+        dest_ypos += rand() % (2 * inaccuracy) - inaccuracy;
+      }
+      num_attempts++;
+      is_outside_of_map = dest_xpos < 0 || dest_ypos < 0 || dest_xpos >= gGameMapWidth * 32 || dest_ypos >= gGameMapHeight * 32;
+    } while (is_outside_of_map && num_attempts < 10);
+    int bullet_index;
+    if (!is_outside_of_map && ((bullet_index = ModelAddBullet(firer_side_id, bullet_type, 0, firer_index, source_xpos, source_ypos, dest_xpos, dest_ypos, target_index, target_side_id)) != -1))
+    {
+      int explosion_index;
+      if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(firer_side_id, muzzle_flash_explosion_type, is_muzzle_flash_explosion?firer_xpos:source_xpos, is_muzzle_flash_explosion?muzzle_flash_ypos:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
+      {
+        Explosion *e = (Explosion *)&GetSide(firer_side_id)->__ObjectArray[explosion_index];
+        e->__AnimationFrame = (direction - shoot_angle) & 31;
+      }
+    }
+  }
+  // Double shot
+  else
+  {
+    int inaccuracy_x = 0;
+    int inaccuracy_y = 0;
+    bool synchronized_inaccuracy = (_templates_bulletattribs[bullet_type].Flags & BULFLAGS_1000000_SYNCHRONIZED_INACCURACY) != 0;
+    // First shot
+    if ( inaccuracy )
+    {
+      inaccuracy_x = rand() % (2 * inaccuracy) - inaccuracy;
+      inaccuracy_y = rand() % (2 * inaccuracy) - inaccuracy;
+    }
+    int source_xpos = (_sinValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + firer_xpos + shoot_xoffset;
+    int source_ypos = (_cosValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + firer_ypos + shoot_yoffset;
+    int dest_xpos = target_xpos + (_sinValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction + 8) & 31) * 512] / 2048) + inaccuracy_x;
+    int dest_ypos = target_ypos + (_cosValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction + 8) & 31) * 512] / 2048) + inaccuracy_y;
+    int bullet_index;
+    if ((bullet_index = ModelAddBullet(firer_side_id, bullet_type, 0, firer_index, source_xpos, source_ypos, dest_xpos, dest_ypos, target_index, target_side_id)) != -1)
+    {
+      int explosion_index;
+      if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(firer_side_id, muzzle_flash_explosion_type, is_muzzle_flash_explosion?firer_xpos:source_xpos, is_muzzle_flash_explosion?muzzle_flash_ypos:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
+      {
+        Explosion *e = (Explosion *)&GetSide(firer_side_id)->__ObjectArray[explosion_index];
+        e->__AnimationFrame = (direction + shoot_angle) & 31;
+      }
+    }
+    // Second shot
+    if ( inaccuracy && !synchronized_inaccuracy )
+    {
+      inaccuracy_x = rand() % (2 * inaccuracy) - inaccuracy;
+      inaccuracy_y = rand() % (2 * inaccuracy) - inaccuracy;
+    }
+    source_xpos = (_sinValues[shoot_offset + ((16 - direction - shoot_angle) & 31) * 512] / 2048) + firer_xpos + shoot_xoffset;
+    source_ypos = (_cosValues[shoot_offset + ((16 - direction - shoot_angle) & 31) * 512] / 2048) + firer_ypos + shoot_yoffset;
+    dest_xpos = target_xpos + (_sinValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction - 8) & 31) * 512] / 2048) + inaccuracy_x;
+    dest_ypos = target_ypos + (_cosValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction - 8) & 31) * 512] / 2048) + inaccuracy_y;
+    if ((bullet_index = ModelAddBullet(firer_side_id, bullet_type, 0, firer_index, source_xpos, source_ypos, dest_xpos, dest_ypos, target_index, target_side_id)) != -1)
+    {
+      int explosion_index;
+      if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(firer_side_id, muzzle_flash_explosion_type, is_muzzle_flash_explosion?firer_xpos:source_xpos, is_muzzle_flash_explosion?muzzle_flash_ypos:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
+      {
+        Explosion *e = (Explosion *)&GetSide(firer_side_id)->__ObjectArray[explosion_index];
+        e->__AnimationFrame = (direction - shoot_angle) & 31;
+      }
+    }
+  }
 }
 
 // Custom implementation of function EnemyUnitInRange
@@ -586,6 +675,7 @@ char Mod__EnemyBuildingInRange(int xpos, int ypos, eSideType side_id, _DWORD *ta
   unsigned char tile_x[4]; // [esp+24h] [ebp-8h]
   int v32; // [esp+28h] [ebp-4h]
   char bullet1a; // [esp+4Ch] [ebp+20h]
+  eSideType enemy_side_id;
 
   *target_index_ptr = -1;
   *target_side_id_ptr = 0;
@@ -628,7 +718,7 @@ char Mod__EnemyBuildingInRange(int xpos, int ypos, eSideType side_id, _DWORD *ta
                  tile_x[0],
                  tile_y[0],
                  &building,
-                 (eSideType *)&secondary_weapon_type,
+                 &enemy_side_id,
                  &index) )
           {
             behavior = _templates_buildattribs[building->Type].__Behavior;
@@ -638,12 +728,12 @@ char Mod__EnemyBuildingInRange(int xpos, int ypos, eSideType side_id, _DWORD *ta
               v16[0] = v14[0];
               v19 = 32 * v15 + 16;
               v20 = 32 * v16[0] + 16;
-              if ( CanTargetBeAttacked(xpos, ypos, v20, v19, primary_weapon_type, secondary_weapon_range, 0) )
+              if ( CanTargetBeAttacked(xpos, ypos, v20, v19, primary_weapon_type, secondary_weapon_type, 0) )
               {
                 v24 = index;
                 *target_xpos_ptr = (unsigned short)v20;
                 *target_ypos_ptr = (unsigned short)v19;
-                v25 = secondary_weapon_type;
+                v25 = enemy_side_id;
                 *target_index_ptr = v24;
                 *target_side_id_ptr = v25;
                 return 1;

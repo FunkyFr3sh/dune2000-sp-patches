@@ -640,7 +640,13 @@ LABEL_105:
           unit = (Unit *)list_item_->__object_ptr;
           // New logic start
           // Barrel will recoil only if the used weapon uses barrel
-          bool use_barrel = (unit->LastUsedWeapon == 1)?_templates_unitattribs[unit->Type].PrimaryWeaponUseBarrel:_templates_unitattribs[unit->Type].SecondaryWeaponUseBarrel;
+          bool use_barrel = false;
+          if (unit->LastUsedWeapon == 1)
+            use_barrel = _templates_unitattribs[unit->Type].PrimaryWeaponUseBarrel;
+          else if (unit->LastUsedWeapon == 2)
+            use_barrel = _templates_unitattribs[unit->Type].SecondaryWeaponUseBarrel;
+          else if (unit->LastUsedWeapon == 3)
+            use_barrel = _templates_unitattribs[unit->Type].PrimaryWeaponUseBarrel || _templates_unitattribs[unit->Type].SecondaryWeaponUseBarrel;
           if ( unit->LastFired < 1u && use_barrel )
           // New logic end
           {

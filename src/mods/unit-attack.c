@@ -1,6 +1,5 @@
 #include "macros/patch.h"
 #include "dune2000.h"
-#include "utils.h"
 #include "rules.h"
 #include "shooting-restrictions.h"
 #include "extended-templates.h"
@@ -33,7 +32,7 @@ bool CanUnitShoot(Unit *unit)
   if (unit->ShotsRemaining)
   {
     UnitAtribStruct *unit_template = &_templates_unitattribs[unit->Type];
-    if (unit->LastUsedWeapon == 1)
+    if (unit->LastUsedWeapon & 1)
       return unit->__ReloadDelayCounter <= unit_template->PrimaryWeaponLongDelay - unit_template->PrimaryWeaponShortDelay;
     else
       return unit->__ReloadDelayCounter <= (unit_template->SecondaryWeaponLongDelay?unit_template->SecondaryWeaponLongDelay:unit_template->PrimaryWeaponLongDelay) - unit_template->SecondaryWeaponShortDelay;
@@ -57,7 +56,7 @@ bool Mod__CanUnitAttackTile(Unit *unit, int target_x, int target_y, bool air_tar
   int target_xpos = 32 * target_x + 16;
   int target_ypos = 32 * target_y + 16;
   int primary_weapon_type = unit->LastUsedWeapon != 2?unit_template->__PrimaryWeapon:-1;
-  int secondary_weapon_type = unit->LastUsedWeapon != 1?unit_template->__SecondaryWeapon:-1;
+  int secondary_weapon_type = !(unit->LastUsedWeapon & 1)?unit_template->__SecondaryWeapon:-1;
 
   return CanTargetBeAttacked(source_xpos, source_ypos, target_xpos, target_ypos, primary_weapon_type, secondary_weapon_type, air_target);
 }
@@ -90,10 +89,13 @@ char Mod__UnitAttack(Unit *unit, char side_id, short index, char *enemy_side_id_
   unit_ = unit;
   if ( !CanUnitShoot(unit) )
   {
+    // Unit shooting from both weapons simultaneously must be able to turn its barrel in target direction while it is shooting from non-barrel weapon
+    if (_templates_unitattribs[unit->Type].WeaponPriority == 3 && unit->__FacingTurret != unit->__FacingTurretTarget)
+      TurnUnitBarrelInDirection(unit, unit->__FacingTurretTarget);
     return 1;
   }
   unit_template = &_templates_unitattribs[unit_->Type];
-  secondary_weapon = (unit->LastUsedWeapon == 1 || unit_template->SecondaryWeaponNoAutoAttack)?-1:unit_template->__SecondaryWeapon;
+  secondary_weapon = (unit->LastUsedWeapon & 1 || unit_template->SecondaryWeaponNoAutoAttack)?-1:unit_template->__SecondaryWeapon;
   primary_weapon = (unit->LastUsedWeapon == 2 || unit_template->PrimaryWeaponNoAutoAttack)?secondary_weapon:unit_template->__PrimaryWeapon;
   if ( primary_weapon == -1 && secondary_weapon == -1 )
   {
@@ -101,7 +103,7 @@ char Mod__UnitAttack(Unit *unit, char side_id, short index, char *enemy_side_id_
   }
   if (unit->LastUsedWeapon != 2 && unit_template->SecondaryWeaponNoAutoAttack && !unit_template->PrimaryWeaponNoAutoAttack)
     unit->LastUsedWeapon = 1;
-  if (unit->LastUsedWeapon != 1 && unit_template->PrimaryWeaponNoAutoAttack && !unit_template->SecondaryWeaponNoAutoAttack)
+  if (!(unit->LastUsedWeapon & 1) && unit_template->PrimaryWeaponNoAutoAttack && !unit_template->SecondaryWeaponNoAutoAttack)
     unit->LastUsedWeapon = 2;
   enemy_index = *enemy_index_ptr;
   if ( *enemy_index_ptr != -1 )
@@ -298,6 +300,12 @@ LABEL_21:
       enemy_index,
       1);
   }
+  else
+  {
+    // Unit shooting from both weapons simultaneously must be able to turn its barrel in target direction while it is shooting from non-barrel weapon
+    if (_templates_unitattribs[unit->Type].WeaponPriority == 3 && unit->__FacingTurret != unit->__FacingTurretTarget)
+      TurnUnitBarrelInDirection(unit, unit->__FacingTurretTarget);
+  }
   return 1;
 }
 
@@ -400,6 +408,12 @@ char Mod__UnitAttackBuilding(Unit *unit, char side_id, short index)
         tile_y = 32 * tile_y + 16;
         UnitShootTarget(unit_, side_id, index, (int)unit, tile_y, enemy_side_id, enemy_index, 2);
       }
+      else
+      {
+        // Unit shooting from both weapons simultaneously must be able to turn its barrel in target direction while it is shooting from non-barrel weapon
+        if (_templates_unitattribs[unit_->Type].WeaponPriority == 3 && unit_->__FacingTurret != unit_->__FacingTurretTarget)
+          TurnUnitBarrelInDirection(unit_, unit_->__FacingTurretTarget);
+      }
       return 1;
     }
 LABEL_29:
@@ -467,6 +481,9 @@ char Mod__UnitAttackTile(Unit *unit, char side, short index)
   if ( !CanUnitShoot(unit) )
   // New logic end
   {
+    // Unit shooting from both weapons simultaneously must be able to turn its barrel in target direction while it is shooting from non-barrel weapon
+    if (_templates_unitattribs[unit->Type].WeaponPriority == 3 && unit->__FacingTurret != unit->__FacingTurretTarget)
+      TurnUnitBarrelInDirection(unit, unit->__FacingTurretTarget);
     return 1;
   }
   if ( unit->BlockFromX == unit->TargetX && unit->BlockFromY == unit->TargetY )
@@ -491,27 +508,15 @@ void Mod__UnitShootTarget(Unit *unit, char side, unsigned short index, int targe
   char use_barrel;
   bool fixed_barrel;
   int muzzle_flash_explosion_type; // cl
-  short explosion_index; // bx MAPDST
   int direction; // ecx
-  int source_xpos; // ebp
-  int source_ypos; // edi
-  int distance; // ebx
   RECT rect; // [esp+10h] [ebp-10h]
   signed char bullet_type; // [esp+24h] [ebp+4h]
-  int inaccuracy;
   int shoot_yoffset;
   int shoot_offset;
   int shoot_angle;
   bool double_shot;
-  int distance_squared;
-  int dest_xpos;
-  int dest_ypos;
-  int num_attempts;
-  bool is_outside_of_map;
   int homing_index;
   int homing_side;
-  bool is_muzzle_flash_explosion;
-  int bullet_index;
 
   unit_ = unit;
   unit_is_in_right_direction = 0;
@@ -529,7 +534,6 @@ void Mod__UnitShootTarget(Unit *unit, char side, unsigned short index, int targe
   if ( unit_xpos != target_xpos || unit_ypos != target_ypos )
   {
     target_direction = GetFacing(unit_xpos, unit_ypos, target_xpos, target_ypos);
-    // Get distance
     int target_xpos_normalized = target_xpos;
     int target_ypos_normalized = target_ypos;
     if (enemy_object_type == OBJECT_UNIT)
@@ -538,10 +542,8 @@ void Mod__UnitShootTarget(Unit *unit, char side, unsigned short index, int targe
       target_xpos_normalized = target_unit->BlockFromX * 32 + 16;
       target_ypos_normalized = target_unit->BlockFromY * 32 + 16;
     }
-    distance_squared = (unit_ypos - target_ypos) * (unit_ypos - target_ypos) + (unit_xpos - target_xpos) * (unit_xpos - target_xpos);
-    distance = sqrt((double)distance_squared);
     // Get bullet type
-    if (unit->LastUsedWeapon == 1 || unit_template->__SecondaryWeapon == -1)
+    if (unit->LastUsedWeapon & 1 || unit_template->__SecondaryWeapon == -1)
       bullet_type = unit_template->__PrimaryWeapon;
     else if (unit->LastUsedWeapon == 2 || unit_template->__PrimaryWeapon == -1)
       bullet_type = unit_template->__SecondaryWeapon;
@@ -588,8 +590,6 @@ LABEL_12:
       }
       else
       {
-        // Play sound
-        PlaySoundAt(_templates_bulletattribs[bullet_type].__FiringSound, unit_xpos >> 5, unit_ypos >> 5);
         // Reveal unit shooting player's unit
         if ( enemySideId == gSideId )
         {
@@ -607,7 +607,6 @@ LABEL_12:
         }
         // Get stuff
         direction = use_barrel?unit_->__FacingTurret:unit_->__Facing;
-        inaccuracy = ((_templates_bulletattribs[bullet_type].Inaccuracy?_templates_bulletattribs[bullet_type].Inaccuracy:16) * distance) / 128;
         if (bullet_type == unit_template->__PrimaryWeapon)
         {
           double_shot = unit_template->PrimaryWeaponDoubleShot;
@@ -624,74 +623,20 @@ LABEL_12:
         }
         homing_index = (enemy_object_type == OBJECT_UNIT)?enemyIndex:-1;
         homing_side = (enemy_object_type == OBJECT_UNIT)?enemySideId:-1;
-        is_muzzle_flash_explosion = (_templates_Explosiondata_AnimationArtFlags[muzzle_flash_explosion_type] & EXPFLAGS_400_MUZZLE_FLASH) != 0;
-        // Single shot
-        if ( !double_shot )
+        // Shoot from weapon
+        ShootFromWeapon(bullet_type, side, index, unit_xpos, unit_ypos, homing_side, homing_index, target_xpos, target_ypos, direction, double_shot, 0, shoot_yoffset, shoot_offset, shoot_angle, muzzle_flash_explosion_type, unit_ypos);
+        // Simultaneous shooting from secondary weapon
+        bool both_weapons_shot = false;
+        if (unit_template->WeaponPriority == 3 && bullet_type == unit_template->__PrimaryWeapon && (!unit->ShotsRemaining || (unit_template->PrimaryWeaponBulkShots - unit->ShotsRemaining) - unit_template->SecondaryWeaponBulkShots < 0))
         {
-          source_xpos = (_sinValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + unit_xpos;
-          source_ypos = (_cosValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + unit_ypos + shoot_yoffset;
-          num_attempts = 0;
-          do { // Make sure the bullet will not end up outside of map
-            dest_xpos = target_xpos;
-            dest_ypos = target_ypos;
-            if ( inaccuracy )
-            {
-              dest_xpos += rand() % (2 * inaccuracy) - inaccuracy;
-              dest_ypos += rand() % (2 * inaccuracy) - inaccuracy;
-            }
-            num_attempts++;
-            is_outside_of_map = dest_xpos < 0 || dest_ypos < 0 || dest_xpos >= gGameMapWidth * 32 || dest_ypos >= gGameMapHeight * 32;
-          } while (is_outside_of_map && num_attempts < 10);
-          if (!is_outside_of_map && ((bullet_index = ModelAddBullet(side, bullet_type, 0, index, source_xpos, source_ypos, dest_xpos, dest_ypos, homing_index, homing_side)) != -1))
+          if (unit_template->SecondaryWeaponUseBarrel && unit_->__FacingTurret != target_direction)
+            unit->__FacingTurretTarget = target_direction;
+          else
           {
-            if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(side, muzzle_flash_explosion_type, is_muzzle_flash_explosion?unit_xpos:source_xpos, is_muzzle_flash_explosion?unit_ypos:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
-            {
-              Explosion *e = (Explosion *)&GetSide(side)->__ObjectArray[explosion_index];
-              e->__AnimationFrame = (direction - shoot_angle) & 31;
-            }
-          }
-        }
-        // Double shot
-        else
-        {
-          int inaccuracy_x = 0;
-          int inaccuracy_y = 0;
-          bool synchronized_inaccuracy = (_templates_bulletattribs[bullet_type].Flags & BULFLAGS_1000000_SYNCHRONIZED_INACCURACY) != 0;
-          // First shot
-          if ( inaccuracy )
-          {
-            inaccuracy_x = rand() % (2 * inaccuracy) - inaccuracy;
-            inaccuracy_y = rand() % (2 * inaccuracy) - inaccuracy;
-          }
-          source_xpos = (_sinValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + unit_xpos;
-          source_ypos = (_cosValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + unit_ypos + shoot_yoffset;
-          dest_xpos = target_xpos + (_sinValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction + 8) & 31) * 512] / 2048) + inaccuracy_x;
-          dest_ypos = target_ypos + (_cosValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction + 8) & 31) * 512] / 2048) + inaccuracy_y;
-          if ((bullet_index = ModelAddBullet(side, bullet_type, 0, index, source_xpos, source_ypos, dest_xpos, dest_ypos, homing_index, homing_side)) != -1)
-          {
-            if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(side, muzzle_flash_explosion_type, is_muzzle_flash_explosion?unit_xpos:source_xpos, is_muzzle_flash_explosion?unit_ypos:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
-            {
-              Explosion *e = (Explosion *)&GetSide(side)->__ObjectArray[explosion_index];
-              e->__AnimationFrame = (direction + shoot_angle) & 31;
-            }
-          }
-          // Second shot
-          if ( inaccuracy && !synchronized_inaccuracy )
-          {
-            inaccuracy_x = rand() % (2 * inaccuracy) - inaccuracy;
-            inaccuracy_y = rand() % (2 * inaccuracy) - inaccuracy;
-          }
-          source_xpos = (_sinValues[shoot_offset + ((16 - direction - shoot_angle) & 31) * 512] / 2048) + unit_xpos;
-          source_ypos = (_cosValues[shoot_offset + ((16 - direction - shoot_angle) & 31) * 512] / 2048) + unit_ypos + shoot_yoffset;
-          dest_xpos = target_xpos + (_sinValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction - 8) & 31) * 512] / 2048) + inaccuracy_x;
-          dest_ypos = target_ypos + (_cosValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction - 8) & 31) * 512] / 2048) + inaccuracy_y;
-          if ((bullet_index = ModelAddBullet(side, bullet_type, 0, index, source_xpos, source_ypos, dest_xpos, dest_ypos, homing_index, homing_side)) != -1)
-          {
-            if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(side, muzzle_flash_explosion_type, is_muzzle_flash_explosion?unit_xpos:source_xpos, is_muzzle_flash_explosion?unit_ypos:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
-            {
-              Explosion *e = (Explosion *)&GetSide(side)->__ObjectArray[explosion_index];
-              e->__AnimationFrame = (direction - shoot_angle) & 31;
-            }
+            ShootFromWeapon(unit_template->__SecondaryWeapon, side, index, unit_xpos, unit_ypos, homing_side, homing_index, target_xpos, target_ypos, direction,
+                          unit_template->SecondaryWeaponDoubleShot, 0, unit_template->SecondaryWeaponShootYOffset, unit_template->SecondaryWeaponShootOffset, unit_template->SecondaryWeaponShootAngle,
+                          unit_template->SecondaryMuzzleFlash == 0?-1:unit_template->SecondaryMuzzleFlash, unit_ypos);
+            both_weapons_shot = true;
           }
         }
         // Set unit properties
@@ -701,6 +646,8 @@ LABEL_12:
         if (unit->ShotsRemaining)
         {
           unit->ShotsRemaining--;
+          if (unit->LastUsedWeapon == 3 && !both_weapons_shot)
+            unit->LastUsedWeapon = 1;
           if (!unit->ShotsRemaining)
             unit->LastUsedWeapon = 0;
         }
@@ -709,7 +656,7 @@ LABEL_12:
           if (bullet_type == unit_template->__PrimaryWeapon)
           {
             unit->ShotsRemaining = unit_template->PrimaryWeaponBulkShots;
-            unit->LastUsedWeapon = 1;
+            unit->LastUsedWeapon = both_weapons_shot?3:1;
           }
           else
           {

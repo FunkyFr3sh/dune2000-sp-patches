@@ -1,6 +1,5 @@
 #include "macros/patch.h"
 #include "dune2000.h"
-#include "utils.h"
 #include "shooting-restrictions.h"
 #include "extended-templates.h"
 
@@ -27,7 +26,7 @@ bool CanBuildingShoot(Building *building)
   if (building->ShotsRemaining)
   {
     BuildingAtrbStruct *building_template = &_templates_buildattribs[building->Type];
-    if (building->LastUsedWeapon == 1)
+    if (building->LastUsedWeapon & 1)
       return building->__ReloadDelayCounter_refinery <= building_template->PrimaryWeaponLongDelay - building_template->PrimaryWeaponShortDelay;
     else
       return building->__ReloadDelayCounter_refinery <= (building_template->SecondaryWeaponLongDelay?building_template->SecondaryWeaponLongDelay:building_template->PrimaryWeaponLongDelay) - building_template->SecondaryWeaponShortDelay;
@@ -46,7 +45,7 @@ char Mod__CanBuildingAttackTile(Building *building, unsigned char x, unsigned ch
   int target_xpos = 32 * x + 16;
   int target_ypos = 32 * y + 16;
   int primary_weapon_type = building->LastUsedWeapon != 2?building_template->_____PrimaryWeapon:-1;
-  int secondary_weapon_type = building->LastUsedWeapon != 1?building_template->_____SecondaryWeapon:-1;
+  int secondary_weapon_type = !(building->LastUsedWeapon & 1)?building_template->_____SecondaryWeapon:-1;
 
   return CanTargetBeAttacked(source_xpos, source_ypos, target_xpos, target_ypos, primary_weapon_type, secondary_weapon_type, air_target);
 }
@@ -90,7 +89,7 @@ char Mod__BuildingAttack(Building *building, char side_id, int building_index, c
   // New logic start
   // Implement PrimaryWeaponNoAutoAttack and SecondaryWeaponNoAutoAttack building template property
   BuildingAtrbStruct *building_template = &_templates_buildattribs[bld_type];
-  bld_sec_weapon = (building->LastUsedWeapon == 1 || building_template->SecondaryWeaponNoAutoAttack)?-1:building_template->_____SecondaryWeapon;
+  bld_sec_weapon = (building->LastUsedWeapon & 1 || building_template->SecondaryWeaponNoAutoAttack)?-1:building_template->_____SecondaryWeapon;
   bld_pri_weapon = (building->LastUsedWeapon == 2 || building_template->PrimaryWeaponNoAutoAttack)?bld_sec_weapon:building_template->_____PrimaryWeapon;
   if ( bld_pri_weapon == -1 && bld_sec_weapon == -1 )
   {
@@ -98,7 +97,7 @@ char Mod__BuildingAttack(Building *building, char side_id, int building_index, c
   }
   if (building->LastUsedWeapon != 2 && building_template->SecondaryWeaponNoAutoAttack && !building_template->PrimaryWeaponNoAutoAttack)
     building->LastUsedWeapon = 1;
-  if (building->LastUsedWeapon != 1 && building_template->PrimaryWeaponNoAutoAttack && !building_template->SecondaryWeaponNoAutoAttack)
+  if (!(building->LastUsedWeapon & 1) && building_template->PrimaryWeaponNoAutoAttack && !building_template->SecondaryWeaponNoAutoAttack)
     building->LastUsedWeapon = 2;
   // New logic end
   enemy_index = *enemy_index_ptr;
@@ -356,31 +355,19 @@ void Mod__BuildingShootTarget(Building *building, char side_id, short index, int
   BuildingAtrbStruct *building_template;
   int building_xpos; // ebp
   int building_ypos; // edi
-  int distance; // ebx
   int muzzle_flash_explosion_type;
-  short explosion_index; // bx
   int direction;
   unsigned char building_x; // [esp+14h] [ebp-1Ch]
   unsigned char building_y; // [esp+18h] [ebp-18h]
   RECT rect; // [esp+20h] [ebp-10h]
   unsigned char taget_facing; // [esp+34h] [ebp+4h]
   int bullet_type; // [esp+34h] [ebp+4h]
-  int inaccuracy;
   int shoot_offset;
   int shoot_angle;
   bool double_shot;
-  int distance_squared;
-  int source_xpos;
-  int source_ypos;
-  int dest_xpos;
-  int dest_ypos;
-  int num_attempts;
-  bool is_outside_of_map;
   int homing_index;
   int homing_side;
-  bool is_muzzle_flash_explosion;
   int y_offset;
-  int bullet_index;
 
   building_ = building;
   building_template = &_templates_buildattribs[building_->Type];
@@ -406,10 +393,8 @@ void Mod__BuildingShootTarget(Building *building, char side_id, short index, int
           target_xpos_normalized = target_unit->BlockFromX * 32 + 16;
           target_ypos_normalized = target_unit->BlockFromY * 32 + 16;
         }
-        distance_squared = (building_ypos - target_ypos_normalized) * (building_ypos - target_ypos_normalized) + (building_xpos - target_xpos_normalized) * (building_xpos - target_xpos_normalized);
-        distance = sqrt((double)distance_squared);
         // Get bullet type
-        if (building->LastUsedWeapon == 1 || building_template->_____SecondaryWeapon == -1)
+        if (building->LastUsedWeapon & 1 || building_template->_____SecondaryWeapon == -1)
           bullet_type = building_template->_____PrimaryWeapon;
         else if (building->LastUsedWeapon == 2 || building_template->_____PrimaryWeapon == -1)
           bullet_type = building_template->_____SecondaryWeapon;
@@ -431,8 +416,6 @@ void Mod__BuildingShootTarget(Building *building, char side_id, short index, int
           return;
         }
         muzzle_flash_explosion_type = (bullet_type == building_template->_____PrimaryWeapon)?building_template->PrimaryMuzzleFlash:(building_template->SecondaryMuzzleFlash == 0?-1:building_template->SecondaryMuzzleFlash);
-        // Play sound
-        PlaySoundAt(_templates_bulletattribs[bullet_type].__FiringSound, building_xpos >> 5, building_ypos >> 5);
         // Reveal building shooting player's unit
         if ( enemy_side_id == gSideId )
         {
@@ -452,7 +435,6 @@ void Mod__BuildingShootTarget(Building *building, char side_id, short index, int
         }
         // Get stuff
         direction = building_->__Facing;
-        inaccuracy = ((_templates_bulletattribs[bullet_type].Inaccuracy?_templates_bulletattribs[bullet_type].Inaccuracy:16) * distance) / 128;
         if (bullet_type == building_template->_____PrimaryWeapon)
         {
           double_shot = building_template->PrimaryWeaponDoubleShot;
@@ -467,84 +449,28 @@ void Mod__BuildingShootTarget(Building *building, char side_id, short index, int
         }
         homing_index = (enemy_object_type == OBJECT_UNIT)?enemy_index:-1;
         homing_side = (enemy_object_type == OBJECT_UNIT)?enemy_side_id:-1;
-        is_muzzle_flash_explosion = (_templates_Explosiondata_AnimationArtFlags[muzzle_flash_explosion_type] & EXPFLAGS_400_MUZZLE_FLASH) != 0;
         y_offset = 0;
         if (building_template->_____BarrelArt != -1)
           y_offset = gBuildingElements[building_template->_____BarrelArt][(int)building_template->_____DirectionFrames[building_->__Facing]]->c_field_1A__Width2 >> 1;
-        // Single shot
-        if ( !double_shot )
+        int muzzle_flash_ypos = (int)building->__PosY/0x10000-y_offset;
+        // Shoot from weapon
+        ShootFromWeapon(bullet_type, side_id, index, building_xpos, building_ypos, homing_side, homing_index, target_xpos, target_ypos, direction, double_shot, building_template->_____ExitPoint2X, building_template->_____ExitPoint2Y, shoot_offset, shoot_angle, muzzle_flash_explosion_type, muzzle_flash_ypos);
+        // Simultaneous shooting from secondary weapon
+        bool both_weapons_shot = false;
+        if (building_template->WeaponPriority == 3 && bullet_type == building_template->_____PrimaryWeapon && (!building->ShotsRemaining || (building_template->PrimaryWeaponBulkShots - building->ShotsRemaining) - building_template->SecondaryWeaponBulkShots < 0))
         {
-          source_xpos = (_sinValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + building_xpos + building_template->_____ExitPoint2X;
-          source_ypos = (_cosValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + building_ypos + building_template->_____ExitPoint2Y;
-          num_attempts = 0;
-          do { // Make sure the bullet will not end up outside of map
-            dest_xpos = target_xpos;
-            dest_ypos = target_ypos;
-            if ( inaccuracy )
-            {
-              dest_xpos += rand() % (2 * inaccuracy) - inaccuracy;
-              dest_ypos += rand() % (2 * inaccuracy) - inaccuracy;
-            }
-            num_attempts++;
-            is_outside_of_map = dest_xpos < 0 || dest_ypos < 0 || dest_xpos >= gGameMapWidth * 32 || dest_ypos >= gGameMapHeight * 32;
-          } while (is_outside_of_map && num_attempts < 10);
-          if (!is_outside_of_map && ((bullet_index = ModelAddBullet(side_id, bullet_type, 0, index, source_xpos, source_ypos, dest_xpos, dest_ypos, homing_index, homing_side)) != -1))
-          {
-            if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(side_id, muzzle_flash_explosion_type, is_muzzle_flash_explosion?building_xpos:source_xpos, is_muzzle_flash_explosion?(int)building->__PosY/0x10000-y_offset:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
-            {
-              Explosion *e = (Explosion *)&GetSide(side_id)->__ObjectArray[explosion_index];
-              e->__AnimationFrame = (direction - shoot_angle) & 31;
-            }
-          }
-        }
-        // Double shot
-        else
-        {
-          int inaccuracy_x = 0;
-          int inaccuracy_y = 0;
-          bool synchronized_inaccuracy = (_templates_bulletattribs[bullet_type].Flags & BULFLAGS_1000000_SYNCHRONIZED_INACCURACY) != 0;
-          // First shot
-          if ( inaccuracy )
-          {
-            inaccuracy_x = rand() % (2 * inaccuracy) - inaccuracy;
-            inaccuracy_y = rand() % (2 * inaccuracy) - inaccuracy;
-          }
-          source_xpos = (_sinValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + building_xpos + building_template->_____ExitPoint2X;
-          source_ypos = (_cosValues[shoot_offset + ((16 - direction + shoot_angle) & 31) * 512] / 2048) + building_ypos + building_template->_____ExitPoint2Y;
-          dest_xpos = target_xpos + (_sinValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction + 8) & 31) * 512] / 2048) + inaccuracy_x;
-          dest_ypos = target_ypos + (_cosValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction + 8) & 31) * 512] / 2048) + inaccuracy_y;
-          if ((bullet_index = ModelAddBullet(side_id, bullet_type, 0, index, source_xpos, source_ypos, dest_xpos, dest_ypos, homing_index, homing_side)) != -1)
-          {
-            if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(side_id, muzzle_flash_explosion_type, is_muzzle_flash_explosion?building_xpos:source_xpos, is_muzzle_flash_explosion?(int)building->__PosY/0x10000-y_offset:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
-            {
-              Explosion *e = (Explosion *)&GetSide(side_id)->__ObjectArray[explosion_index];
-              e->__AnimationFrame = (direction + shoot_angle) & 31;
-            }
-          }
-          // Second shot
-          if ( inaccuracy && !synchronized_inaccuracy )
-          {
-            inaccuracy_x = rand() % (2 * inaccuracy) - inaccuracy;
-            inaccuracy_y = rand() % (2 * inaccuracy) - inaccuracy;
-          }
-          source_xpos = (_sinValues[shoot_offset + ((16 - direction - shoot_angle) & 31) * 512] / 2048) + building_xpos + building_template->_____ExitPoint2X;
-          source_ypos = (_cosValues[shoot_offset + ((16 - direction - shoot_angle) & 31) * 512] / 2048) + building_ypos + building_template->_____ExitPoint2Y;
-          dest_xpos = target_xpos + (_sinValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction - 8) & 31) * 512] / 2048) + inaccuracy_x;
-          dest_ypos = target_ypos + (_cosValues[(shoot_angle * shoot_offset) / 8 + ((16 - direction - 8) & 31) * 512] / 2048) + inaccuracy_y;
-          if ((bullet_index = ModelAddBullet(side_id, bullet_type, 0, index, source_xpos, source_ypos, dest_xpos, dest_ypos, homing_index, homing_side)) != -1)
-          {
-            if ((muzzle_flash_explosion_type != -1) && ((explosion_index = ModelAddExplosion(side_id, muzzle_flash_explosion_type, is_muzzle_flash_explosion?building_xpos:source_xpos, is_muzzle_flash_explosion?(int)building->__PosY/0x10000-y_offset:source_ypos, is_muzzle_flash_explosion?0:0x60000, 0, 0, 0, 0)) != -1) && is_muzzle_flash_explosion)
-            {
-              Explosion *e = (Explosion *)&GetSide(side_id)->__ObjectArray[explosion_index];
-              e->__AnimationFrame = (direction - shoot_angle) & 31;
-            }
-          }
+          ShootFromWeapon(building_template->_____SecondaryWeapon, side_id, index, building_xpos, building_ypos, homing_side, homing_index, target_xpos, target_ypos, direction,
+                          building_template->SecondaryWeaponDoubleShot, building_template->_____ExitPoint2X, building_template->_____ExitPoint2Y, building_template->SecondaryWeaponShootOffset, building_template->SecondaryWeaponShootAngle,
+                          building_template->SecondaryMuzzleFlash == 0?-1:building_template->SecondaryMuzzleFlash, muzzle_flash_ypos);
+          both_weapons_shot = true;
         }
         // Set building properties
         building->__ReloadDelayCounter_refinery = (bullet_type == building_template->_____SecondaryWeapon && building_template->SecondaryWeaponLongDelay)?building_template->SecondaryWeaponLongDelay:building_template->PrimaryWeaponLongDelay;
         if (building->ShotsRemaining)
         {
           building->ShotsRemaining--;
+          if (building->LastUsedWeapon == 3 && !both_weapons_shot)
+            building->LastUsedWeapon = 1;
           if (!building->ShotsRemaining)
             building->LastUsedWeapon = 0;
         }
@@ -553,7 +479,7 @@ void Mod__BuildingShootTarget(Building *building, char side_id, short index, int
           if (bullet_type == building_template->_____PrimaryWeapon)
           {
             building->ShotsRemaining = building_template->PrimaryWeaponBulkShots;
-            building->LastUsedWeapon = 1;
+            building->LastUsedWeapon = both_weapons_shot?3:1;
           }
           else
           {

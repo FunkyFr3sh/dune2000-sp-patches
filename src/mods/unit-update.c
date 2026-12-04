@@ -807,6 +807,12 @@ LABEL_89:
                 arg18,
                 1);
             }
+            else
+            {
+              // Unit shooting from both weapons simultaneously must be able to turn its barrel in target direction while it is shooting from non-barrel weapon
+              if (_templates_unitattribs[unit->Type].WeaponPriority == 3 && unit->__FacingTurret != unit->__FacingTurretTarget)
+                TurnUnitBarrelInDirection(unit, unit->__FacingTurretTarget);
+            }
           }
           else
           {
