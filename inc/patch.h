@@ -181,6 +181,7 @@ extern SETCURSORPROC SetCursorImp;
 
 extern int place_building_at_x;
 extern int place_building_at_y;
+extern int ai_side_to_debug;
 
 // ### Functions ###
 

@@ -262,7 +262,7 @@ enum eDebugFeatures
   DEBUGFEATURE_INSTANT_BUILD = 0x4,
   DEBUGFEATURE_UNLIMITED_POWER = 0x8,
   DEBUGFEATURE_QUICK_SWITCH_SIDE = 0x10,
-  DEBUGFEATURE_DEBUG_TEXT_ON_SCREEN = 0x20,
+  DEBUGFEATURE_DEBUG_GAME_DATA = 0x20,
   DEBUGFEATURE_DEBUG_TILES = 0x40,
   DEBUGFEATURE_DEBUG_UNIT_PATH = 0x80,
   DEBUGFEATURE_SHOW_SELECTED_UNIT_DATA = 0x100,
@@ -364,6 +364,8 @@ extern int                  _InfantryCellspotPosOffsets2[10];
 extern int                  _InfantryCellspotPosOffsets[10];
 extern bool                 gAllowPageUser;
 
+extern int                  _debugcolorBlue;
+extern int                  _debugcolorGreen;
 extern unsigned char        MissionNumber;
 
 

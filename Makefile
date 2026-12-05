@@ -110,6 +110,7 @@ OBJS            ?= callsites.o \
         src/mods/do-icon-build.o \
         src/mods/new-orders.o \
         src/mods/building-capture.o \
+        src/mods/ai-debug.o \
 	\
 	src/event-system/event-core.o \
 	src/event-system/event-conditions.o \
@@ -165,7 +166,6 @@ OBJS            ?= callsites.o \
 	src/oos-log.o \
 	src/oos-log-func.o \
 	src/imports.o \
-	src/ai-debug.o \
 	\
 	utils/crc32.o \
 	utils/crc32_utils.o \

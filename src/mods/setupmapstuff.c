@@ -481,7 +481,7 @@ void Mod__setupmapstuff()
     EvAct_RevealMap(-1, 0, 0, 0);
   if (DebugFeatures & DEBUGFEATURE_ALWAYS_SHOW_RADAR)
     rulesExt__alwaysShowRadar = 1;
-  if (DebugFeatures & DEBUGFEATURE_DEBUG_TEXT_ON_SCREEN)
+  if (DebugFeatures & DEBUGFEATURE_DEBUG_GAME_DATA)
     _DebugPrintStuff = 1;
   if (DebugFeatures & DEBUGFEATURE_DEBUG_TILES)
     _DebugTiles = 1;

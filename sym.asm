@@ -168,6 +168,8 @@ setcglob 0x004C93E8, _InfantryCellspotPosOffsets2
 setcglob 0x004D7028, _InfantryCellspotPosOffsets
 setcglob 0x004DB9D8, gAllowPageUser
 setcglob 0x004DB9E0, GameEndState
+setcglob 0x004DDF30, _debugcolorBlue
+setcglob 0x004DDF34, _debugcolorGreen
 setcglob 0x004DE610, MissionNumber
 setcglob 0x004DEDB8, CreditsScreenWidth
 setcglob 0x004DEDB4, CreditsScreenTop

@@ -2400,7 +2400,7 @@ LABEL_665:
   // New logic end
   // New logic start
   // Quick switch side debug feature
-  if (DebugFeatures & DEBUGFEATURE_QUICK_SWITCH_SIDE)
+  if (DebugFeatures & DEBUGFEATURE_QUICK_SWITCH_SIDE && !_KeyboardKeyState[Hotkey_ALT])
   {
     for (int i = 0; i < MAX_SIDES; i++)
       if (_KeyboardKeyDown[VK_NUMPAD0 + i])
@@ -2409,6 +2409,15 @@ LABEL_665:
         GetSide(gSideId)->__PowerPercentPrev = 0xFFFF;
         _blitflag = 1;
         _TacticalData.__radarfade = 1;
+        _KeyboardKeyDown[VK_NUMPAD0 + i] = 0;
+      }
+  }
+  if (DebugFeatures & DEBUGFEATURE_DEBUG_GAME_DATA && _KeyboardKeyState[Hotkey_ALT])
+  {
+    for (int i = 0; i < MAX_SIDES + 1; i++)
+      if (_KeyboardKeyDown[VK_NUMPAD0 + i])
+      {
+        ai_side_to_debug = i;
         _KeyboardKeyDown[VK_NUMPAD0 + i] = 0;
       }
   }
