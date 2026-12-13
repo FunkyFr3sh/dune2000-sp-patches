@@ -2414,7 +2414,7 @@ LABEL_665:
   }
   if (DebugFeatures & DEBUGFEATURE_DEBUG_GAME_DATA && _KeyboardKeyState[Hotkey_ALT])
   {
-    for (int i = 0; i < MAX_SIDES + 1; i++)
+    for (int i = 0; i < MAX_SIDES + 2; i++)
       if (_KeyboardKeyDown[VK_NUMPAD0 + i])
       {
         ai_side_to_debug = i;

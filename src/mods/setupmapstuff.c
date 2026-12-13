@@ -233,12 +233,18 @@ void Mod__setupmapstuff()
 
   // Initialize profiler variables
   profiler_executed_events_cur_tick = 0;
+  profiler_executed_events_total = 0;
   profiler_filter_check_cur_tick = 0;
+  profiler_filter_check_total = 0;
   for (int i = 0; i <= MAX_EVENTS; i++)
   {
     profiler_executed_events[i] = 0;
     profiler_filter_check[i] = 0;
   }
+
+  // Initialize debug variables
+  debug_object_type = 0;
+  debug_object_ticks = 0;
 
   // Handle event hooks
   for (int i = 0; i < HOOK_TYPE_COUNT; i++)
@@ -481,12 +487,12 @@ void Mod__setupmapstuff()
     EvAct_RevealMap(-1, 0, 0, 0);
   if (DebugFeatures & DEBUGFEATURE_ALWAYS_SHOW_RADAR)
     rulesExt__alwaysShowRadar = 1;
-  if (DebugFeatures & DEBUGFEATURE_DEBUG_GAME_DATA)
-    _DebugPrintStuff = 1;
   if (DebugFeatures & DEBUGFEATURE_DEBUG_TILES)
     _DebugTiles = 1;
   if (DebugFeatures & DEBUGFEATURE_DEBUG_UNIT_PATH)
     _DebugOn_Pathfind_WinLose_DebugNewGame = 1;
+  if (DebugFeatures & DEBUGFEATURE_ENABLE_EVENT_PROFILING)
+    ai_side_to_debug = 9;
   if (DebugFeatures & DEBUGFEATURE_AUTOSAVE)
     _DoQuicksave = 1;
 

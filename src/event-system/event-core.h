@@ -471,8 +471,10 @@ extern MapScrollData map_scroll_data;
 // Profiling variables
 
 extern int profiler_executed_events_cur_tick;
+extern int profiler_executed_events_total;
 extern int profiler_executed_events[MAX_EVENTS + 1];
 extern int profiler_filter_check_cur_tick;
+extern int profiler_filter_check_total;
 extern int profiler_filter_check[MAX_EVENTS + 1];
 
 // Functions

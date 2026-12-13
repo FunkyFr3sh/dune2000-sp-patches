@@ -182,23 +182,3 @@ void RestoreBuildingSelection(int side_id, bool restore_selection)
     building->PrevWasSelected = 0;
   }
 }
-
-void ShowDataOnScreen(char *header, unsigned char *data_ptr)
-{
-  char buf[4][128];
-  memset(buf, 0, sizeof(buf));
-  for (int i = 0; i < 32; i++)
-  {
-    for (int j = 0; j < 4; j++)
-    {
-      sprintf(&buf[j][2 * i + (i / 4) + (i / 16)], "%02X", data_ptr[i + j * 32]);
-      if (i >= 4)
-        buf[j][9 * (i / 4) + (i / 16) - 1] = ' ';
-      if (i >= 16)
-        buf[j][37 * (i / 16) - 2] = ' ';
-    }
-  }
-  for (int i = 3; i >= 0; i--)
-    QueueMessageExt(buf[i], 1, 251 + i, 0, 0, 0, 0, 0);
-  QueueMessageExt(header, 1, 250, 0, 0, 0, 0, 0);
-}

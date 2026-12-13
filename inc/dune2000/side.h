@@ -2,11 +2,16 @@
 
 typedef enum eObjectType
 {
-  OBJECT_NONE = 0x0,
-  OBJECT_UNIT = 0x1,
-  OBJECT_BUILDING = 0x2,
-  OBJECT_BULLET = 0x3,
-  OBJECT_EXPLOSION = 0x4,
+  OBJECT_NONE =       0,
+  OBJECT_UNIT =       1,
+  OBJECT_BUILDING =   2,
+  OBJECT_BULLET =     3,
+  OBJECT_EXPLOSION =  4,
+  OBJECT_CRATE =      5,
+  OBJECT_TILE =       6,
+  OBJECT_SIDE =       7,
+  OBJECT_AI =         8,
+  OBJECT_MEMORY =     9
 }eObjectType;
 
 typedef enum UnitFlags

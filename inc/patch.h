@@ -182,6 +182,10 @@ extern SETCURSORPROC SetCursorImp;
 extern int place_building_at_x;
 extern int place_building_at_y;
 extern int ai_side_to_debug;
+extern int debug_object_type;
+extern int debug_object_side_id;
+extern int debug_object_index;
+extern unsigned int debug_object_ticks;
 
 // ### Functions ###
 
@@ -216,5 +220,6 @@ bool IsBuildingArmedAgainstLandTarget(Building *building);
 void __thiscall CSide_return_credits(CSide *this, int amount);
 void GenerateBuildingSetRallyPointOrder(unsigned char side_id, int operation, int x, int y);
 bool CheckBuildingRallyPointRestriction(int tile_flags, int restriction, int restriction_terrain);
+void DoDebugOnScreen();
 DWORD WINAPI fake_timeGetTime();
 DWORD WINAPI fake_GetTickCount();

@@ -677,7 +677,7 @@ setcglob 0x0042D450, BlitHorizontalLineRGB
 setcglob 0x0042D660, BlitBeveledRectRGB
 setcglob 0x0042DC00, BlitFontChars
 setcglob 0x0042DD50, Graphlib__DrawRightAlignedText
-setcglob 0x0042DD90, Graphlib__DrawTextWithBlackShadow
+setcglob 0x0042DD90, BlitStringPal
 setcglob 0x0042DFB0, GetStringPixelWidth
 setcglob 0x0042E050, GL_DrawStringCentered1Color_FF
 setcglob 0x0042E0B0, GL_DrawStringCentered1Color

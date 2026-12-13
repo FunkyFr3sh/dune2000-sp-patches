@@ -219,7 +219,7 @@ void Mod__BlitMessages(TImage *img)
   {
     char Buffer[20];
     sprintf(Buffer, "%02d:%02d", _gTimerValue / 1500, _gTimerValue / 25 % 60);
-    Graphlib__DrawTextWithBlackShadow(img, Buffer, HighResPatchEnabled?420+HighResAddedWidth:420, _OptionsBarHeight + 4, 1, 0);
+    BlitStringPal(img, Buffer, HighResPatchEnabled?420+HighResAddedWidth:420, _OptionsBarHeight + 4, 1, 0);
   }
 
   // Draw messages
@@ -274,6 +274,8 @@ void Mod__BlitMessages(TImage *img)
     chat_ypos += 20;
     processed_bitfield |= (1 << slot_to_draw);
   }
+  // Debug game/object data on screen
+  DoDebugOnScreen();
 }
 
 void DrawMessage(TImage *img, MessageData *msg, int chat_ypos)

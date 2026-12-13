@@ -110,7 +110,7 @@ OBJS            ?= callsites.o \
         src/mods/do-icon-build.o \
         src/mods/new-orders.o \
         src/mods/building-capture.o \
-        src/mods/ai-debug.o \
+        src/mods/debug-on-screen.o \
 	\
 	src/event-system/event-core.o \
 	src/event-system/event-conditions.o \

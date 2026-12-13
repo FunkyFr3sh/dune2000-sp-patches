@@ -16,17 +16,17 @@ void DrawLiveStats(TImage *image)
     const int rowHeight = 20;
     
     int row = 1;
-    Graphlib__DrawTextWithBlackShadow(image, "Infantry Owned", 3, (rowHeight * row++) + y, 1, textColor);
-    Graphlib__DrawTextWithBlackShadow(image, "H. Vehicles Owned", 3, (rowHeight * row++) + y, 1, textColor);
-    Graphlib__DrawTextWithBlackShadow(image, "L. Vehicles Owned", 3, (rowHeight * row++) + y, 1, textColor);
-    Graphlib__DrawTextWithBlackShadow(image, "Buildings Owned", 3, (rowHeight * row++) + y, 1, textColor);
-    Graphlib__DrawTextWithBlackShadow(image, "Units Killed", 3, (rowHeight * row++) + y, 1, textColor);
-    Graphlib__DrawTextWithBlackShadow(image, "Buildings Destroyed", 3, (rowHeight * row++) + y, 1, textColor);
-    Graphlib__DrawTextWithBlackShadow(image, "Money Harvested", 3, (rowHeight * row++) + y, 1, textColor);
-    Graphlib__DrawTextWithBlackShadow(image, "Credits", 3, (rowHeight * row++) + y, 1, textColor);
-    Graphlib__DrawTextWithBlackShadow(image, "Starport Deliveries", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "Infantry Owned", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "H. Vehicles Owned", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "L. Vehicles Owned", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "Buildings Owned", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "Units Killed", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "Buildings Destroyed", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "Money Harvested", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "Credits", 3, (rowHeight * row++) + y, 1, textColor);
+    BlitStringPal(image, "Starport Deliveries", 3, (rowHeight * row++) + y, 1, textColor);
     
-    Graphlib__DrawTextWithBlackShadow(image, "Press 'Tab' to toggle live stats", 3, (rowHeight * ++row) + y, 1, textColor);
+    BlitStringPal(image, "Press 'Tab' to toggle live stats", 3, (rowHeight * ++row) + y, 1, textColor);
 
     for (int i = 0, column = 0; i < gTotalPlayers; i++)
     {
@@ -36,34 +36,34 @@ void DrawLiveStats(TImage *image)
         CSide *side = GetSide(i);
         row = 0;
         
-        Graphlib__DrawTextWithBlackShadow(image, NetPlayerNamesArray[i], x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, NetPlayerNamesArray[i], x, (rowHeight * row++) + y, 1, textColor);
         
         sprintf(buffer, "%d", GetInfantryOwned(i));
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
 
         sprintf(buffer, "%d", GetHeavyVehiclesOwned(i));
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
         
         sprintf(buffer, "%d", GetLightVehiclesOwned(i));
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
 
         sprintf(buffer, "%d", side->__BuildingsBuilt);
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
 
         sprintf(buffer, "%d", side->__UnitsKilled);
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
 
         sprintf(buffer, "%d", side->__BuildingsKilled);
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
 
         sprintf(buffer, "%d", side->__SpiceHarvested);
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
 
         sprintf(buffer, "%d", side->SpiceReal + side->CashReal);
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
         
         sprintf(buffer, "%d", side->__UnitsBuiltPerType[(int)_templates_GroupIDs.Frigate]);
-        Graphlib__DrawTextWithBlackShadow(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
+        BlitStringPal(image, buffer, x, (rowHeight * row++) + y, 1, textColor);
     }
 }
 

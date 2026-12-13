@@ -62,5 +62,3 @@ bool CompareDistance(int x1, int y1, int x2, int y2, int comp_val, bool comparis
 
 void RestoreUnitSelection(int side_id, bool restore_selection);
 void RestoreBuildingSelection(int side_id, bool restore_selection);
-
-void ShowDataOnScreen(char *header, unsigned char *data_ptr);

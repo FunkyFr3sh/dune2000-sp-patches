@@ -31,8 +31,10 @@ MapScrollData map_scroll_data;
 // Profiling variables
 
 int profiler_executed_events_cur_tick;
+int profiler_executed_events_total;
 int profiler_executed_events[MAX_EVENTS + 1];
 int profiler_filter_check_cur_tick;
+int profiler_filter_check_total;
 int profiler_filter_check[MAX_EVENTS + 1];
 
 // Custom implementation of function HandleConditionsAndEvents
@@ -239,11 +241,16 @@ DEFAULT_WIN_LOSE_EVENTS:
     // Generate random value for this tick
     tick_random_value = rand();
 
+    // Reset profiler data
+    profiler_executed_events_cur_tick = 0;
+    profiler_filter_check_cur_tick = 0;
+
     // Evaluate conditions
     for (int condition_index = 0; condition_index < _gConditionCount; condition_index++)
     {
       condition_results[condition_index] = EvaluateCondition(condition_index);
     }
+
     // Process events
     exit_count = 0;
     break_count = 0;
@@ -258,18 +265,6 @@ DEFAULT_WIN_LOSE_EVENTS:
     }
     
     ExecuteEventsInRange(0, _gEventCount, EBT_GLOBAL);
-
-    // Show number of executed events in current tick
-    if (DebugFeatures & DEBUGFEATURE_ENABLE_EVENT_PROFILING)
-    {
-      char s[200];
-      sprintf(s, "Tick %d executed events %d filter checks %d", gGameTicks, profiler_executed_events_cur_tick, profiler_filter_check_cur_tick);
-      QueueMessage(s, 0);
-    }
-
-    // Reset number of executed events
-    profiler_executed_events_cur_tick = 0;
-    profiler_filter_check_cur_tick = 0;
   }
 }
 
@@ -488,6 +483,7 @@ void ExecuteEvent(int event_index)
     event->event_flags |= EVENTFLAG_BLOCKED;
   // Count this execution in profiler
   profiler_executed_events_cur_tick++;
+  profiler_executed_events_total++;
   profiler_executed_events[event_index]++;
   // Fill event context
   EventContext e;

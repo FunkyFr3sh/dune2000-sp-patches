@@ -55,7 +55,7 @@ void WriteStatsDmp(const void *buffer, int length)
         fprintf(file, "Ticks = %d\n\n", gGameTicks);
         fprintf(file, "  ID    execs   filter\n");
         fprintf(file, "----------------------\n");
-        for (int i = 0; i <= MAX_EVENTS; i++)
+        for (int i = 0; i < _gEventCount; i++)
           fprintf(file, "%4d %8d %8d\n", i, profiler_executed_events[i], profiler_filter_check[i]);
         fclose(file);
       }

@@ -849,7 +849,7 @@ void            BlitHorizontalLineRGB(TImage *img, int x, int y, int length, int
 void            BlitBeveledRectRGB(TImage *img, RECT *rect, int fill, int hightlight, int shadow);
 void            BlitFontChars(TImage *img, char *string, int x, int y, unsigned char font, int color1, int color2);
 void            Graphlib__DrawRightAlignedText(int *image, char *text, int x, int y, bool bold_unk, int color_unk, int unk2);
-void            Graphlib__DrawTextWithBlackShadow(TImage *image, char *text, int x, int y, int unk, int color_unk);
+void            BlitStringPal(TImage *image, char *text, int x, int y, int unk, int color_unk);
 int             GetStringPixelWidth(const char *string, unsigned char font);
 void            GL_DrawStringCentered1Color_FF(TImage *img, char *buffer, int xpos, int ypos, int widthsub, unsigned __int8 font, int color);
 void            GL_DrawStringCentered1Color(TImage *img, char *string, int xpos, int ypos, int widthsub, unsigned char font, unsigned char font_palette_index);

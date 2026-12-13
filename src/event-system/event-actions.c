@@ -1079,11 +1079,10 @@ void EvAct_SetStarportCost(int event_id, int side_id, int unit_type, eValueOpera
 void EvAct_ShowSideData(int event_id, int side_id, int offset)
 {
   CHECK_SIDE_ID;
-  CSide *side = GetSide(side_id);
-  char header[128];
-  memset(header, 0, sizeof(header));
-  sprintf(header, "Side %d (%p) Cash %d %d Spice %d %d Storage %d PowerOutput %d PowerDrain %d", side_id, (char *)side + offset, side->CashDrip, side->CashReal, side->SpiceDrip, side->SpiceReal, side->__MaxStorage, side->__PowerOutput, side->__PowerDrained);
-  ShowDataOnScreen(header, ((unsigned char *)side) + offset);
+  debug_object_type = OBJECT_SIDE;
+  debug_object_side_id = side_id;
+  debug_object_index = offset;
+  debug_object_ticks = gGameTicks;
 }
 
 void EvAct_SetAIProperty(int event_id, int side_id, eDataType data_type, eValueOperation operation, int offset, int value)
@@ -1096,11 +1095,10 @@ void EvAct_SetAIProperty(int event_id, int side_id, eDataType data_type, eValueO
 void EvAct_ShowAIData(int event_id, int side_id, int offset)
 {
   CHECK_SIDE_ID;
-  CAI_ *ai = &_gAIArray[side_id];
-  char header[128];
-  memset(header, 0, sizeof(header));
-  sprintf(header, "AI %d (%p) memory dump at offset %d", side_id, (char *)ai + offset, offset);
-  ShowDataOnScreen(header, ((unsigned char *)ai) + offset);
+  debug_object_type = OBJECT_AI;
+  debug_object_side_id = side_id;
+  debug_object_index = offset;
+  debug_object_ticks = gGameTicks;
 }
 
 void EvAct_SetMemoryData(int event_id, eDataType data_type, eValueOperation operation, int address, int value)
@@ -1112,10 +1110,9 @@ void EvAct_SetMemoryData(int event_id, eDataType data_type, eValueOperation oper
 void EvAct_ShowMemoryData(int event_id, int address)
 {
   CHECK_ADDRESS;
-  char header[128];
-  memset(header, 0, sizeof(header));
-  sprintf(header, "Memory dump at address %08X", address);
-  ShowDataOnScreen(header, (unsigned char *)address);
+  debug_object_type = OBJECT_MEMORY;
+  debug_object_index = address;
+  debug_object_ticks = gGameTicks;
 }
 
 void EvAct_DestroyUnit(int event_id, int side_id, bool silent, int index)
@@ -1245,15 +1242,10 @@ void EvAct_ShowUnitData(int event_id, int side_id, int index)
 {
   CHECK_SIDE_ID;
   CHECK_OBJECT_INDEX;
-  Unit *unit = GetUnit(side_id, index);
-  char buf[128];
-  memset(buf, 0, sizeof(buf));
-  sprintf(buf, "Unit %d (%p) Type %d HP %d State %d Flags: ", index, unit, unit->Type, unit->Health, unit->State);
-  int l = strlen(buf);
-  memset(&buf[l], ' ', 43);
-  for (int i = 0; i < 32; i++)
-    buf[l + i + (i / 8)] = ((unit->Flags >> i & 1)?'X':'o');
-  ShowDataOnScreen(buf, (unsigned char *)unit);
+  debug_object_type = OBJECT_UNIT;
+  debug_object_side_id = side_id;
+  debug_object_index = index;
+  debug_object_ticks = gGameTicks;
 }
 
 void EvAct_DestroyBuilding(int event_id, int side_id, bool silent, int index)
@@ -1340,15 +1332,10 @@ void EvAct_ShowBuildingData(int event_id, int side_id, int index)
 {
   CHECK_SIDE_ID;
   CHECK_OBJECT_INDEX;
-  Building *bld = GetBuilding(side_id, index);
-  char buf[128];
-  memset(buf, 0, sizeof(buf));
-  sprintf(buf, "Building %d (%p) Type %d HP %d State %d Flags: ", index, bld, bld->Type, bld->Health, bld->__State);
-  int l = strlen(buf);
-  memset(&buf[l], ' ', 43);
-  for (int i = 0; i < 32; i++)
-    buf[l + i + (i / 8)] = ((bld->Flags >> i & 1)?'X':'o');
-  ShowDataOnScreen(buf, (unsigned char *)bld);
+  debug_object_type = OBJECT_BUILDING;
+  debug_object_side_id = side_id;
+  debug_object_index = index;
+  debug_object_ticks = gGameTicks;
 }
 
 void EvAct_SetBulletProperty(int event_id, int side_id, eDataType data_type, int offset, eValueOperation operation, int value, int index)
@@ -1400,11 +1387,9 @@ void EvAct_SetCrateProperty(int event_id, eDataType data_type, int offset, eValu
 void EvAct_ShowCrateData(int event_id, int crate_index)
 {
   CHECK_CRATE_INDEX;
-  CrateStruct *crate = &gCrates[crate_index];
-  char buf[128];
-  memset(buf, 0, sizeof(buf));
-  sprintf(buf, "Crate %d (%p) at %d , %d Type %d Image %d Ext data %d Respawns %d Timing: %d", crate_index, crate, crate->__x, crate->__y, crate->__type, crate->__image, crate->ext_data_field, crate->__times_to_respawn, crate->__timing);
-  QueueMessageExt(buf, 1, 250, 0, 0, 0, 0, 0);
+  debug_object_type = OBJECT_CRATE;
+  debug_object_index = crate_index;
+  debug_object_ticks = gGameTicks;
 }
 
 void EvAct_ChangeTile(int event_id, eChangeTileMode mode, int tile_index, int xpos, int ypos)
@@ -1477,15 +1462,10 @@ void EvAct_HideTile(int event_id, int xpos, int ypos)
 void EvAct_ShowTileData(int event_id, int xpos, int ypos)
 {
   CHECK_POSITION;
-  GameMapTileStruct *tile = &gGameMap.map[xpos + _CellNumbersWidthSpan[ypos]];
-  char buf[128];
-  memset(buf, 0, sizeof(buf));
-  sprintf(buf, "Tile %d %d (%p) Idx %d Bkup %d Shroud %d Damage %d Uncrush %d Flags: ", xpos, ypos, tile, tile->__tile_index, tile->back_up_tile_index, tile->__shroud, tile->__damage, tile->num_uncrushable_infantry);
-  int l = strlen(buf);
-  memset(&buf[l], ' ', 43);
-  for (int i = 0; i < 32; i++)
-    buf[l + i + (i / 8)] = ((tile->__tile_bitflags >> i & 1)?'X':'o');
-  QueueMessageExt(buf, 1, 250, 0, 0, 0, 0, 0);
+  debug_object_type = OBJECT_TILE;
+  debug_object_side_id = xpos;
+  debug_object_index = ypos;
+  debug_object_ticks = gGameTicks;
 }
 
 void EvAct_OrderUnitRetreat(int event_id, int side_id)
