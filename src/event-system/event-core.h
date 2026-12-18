@@ -476,6 +476,8 @@ extern int profiler_executed_events[MAX_EVENTS + 1];
 extern int profiler_filter_check_cur_tick;
 extern int profiler_filter_check_total;
 extern int profiler_filter_check[MAX_EVENTS + 1];
+extern int profiler_lineofsight_check_cur_tick;
+extern int profiler_lineofsight_check_total;
 
 // Functions
 

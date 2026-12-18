@@ -378,16 +378,28 @@ void ProfilerDebugPrintOnScreen(TImage *img)
   BlitFontChars(img, buffer, 8, top, 0, _debugcolorGreen, -1);
   BlitFontChars(img, "Cur. tick", 128, top + 16, 0, _debugcolorGreen, -1);
   BlitFontChars(img, "Total",     192, top + 16, 0, _debugcolorGreen, -1);
+  BlitFontChars(img, "Avg/tick",  256, top + 16, 0, _debugcolorGreen, -1);
   BlitFontChars(img, "Executed events:", 8, top + 32, 0, _debugcolorGreen, -1);
   BlitFontChars(img, "Filter checks:", 8, top + 48, 0, _debugcolorGreen, -1);
+  BlitFontChars(img, "Line of sight checks:", 8, top + 64, 0, _debugcolorGreen, -1);
   sprintf(buffer, "%d", profiler_executed_events_cur_tick);
   BlitFontChars(img, buffer, 128, top + 32, 0, _debugcolorGreen, -1);
   sprintf(buffer, "%d", profiler_executed_events_total);
   BlitFontChars(img, buffer, 192, top + 32, 0, _debugcolorGreen, -1);
+  sprintf(buffer, "%.3f", profiler_executed_events_total/(float)gGameTicks);
+  BlitFontChars(img, buffer, 256, top + 32, 0, _debugcolorGreen, -1);
   sprintf(buffer, "%d", profiler_filter_check_cur_tick);
   BlitFontChars(img, buffer, 128, top + 48, 0, _debugcolorGreen, -1);
   sprintf(buffer, "%d", profiler_filter_check_total);
   BlitFontChars(img, buffer, 192, top + 48, 0, _debugcolorGreen, -1);
+  sprintf(buffer, "%.3f", profiler_filter_check_total/(float)gGameTicks);
+  BlitFontChars(img, buffer, 256, top + 48, 0, _debugcolorGreen, -1);
+  sprintf(buffer, "%d", profiler_lineofsight_check_cur_tick);
+  BlitFontChars(img, buffer, 128, top + 64, 0, _debugcolorGreen, -1);
+  sprintf(buffer, "%d", profiler_lineofsight_check_total);
+  BlitFontChars(img, buffer, 192, top + 64, 0, _debugcolorGreen, -1);
+  sprintf(buffer, "%.3f", profiler_lineofsight_check_total/(float)gGameTicks);
+  BlitFontChars(img, buffer, 256, top + 64, 0, _debugcolorGreen, -1);
 }
 
 void DoDebugOnScreen()

@@ -236,6 +236,8 @@ void Mod__setupmapstuff()
   profiler_executed_events_total = 0;
   profiler_filter_check_cur_tick = 0;
   profiler_filter_check_total = 0;
+  profiler_lineofsight_check_cur_tick = 0;
+  profiler_lineofsight_check_total = 0;
   for (int i = 0; i <= MAX_EVENTS; i++)
   {
     profiler_executed_events[i] = 0;

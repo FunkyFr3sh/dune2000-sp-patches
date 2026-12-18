@@ -3,6 +3,7 @@
 #include "utils.h"
 #include "extended-tileset.h"
 #include "extended-templates.h"
+#include "../event-system/event-core.h"
 
 const int restrictions_check[32] =
 {
@@ -42,6 +43,8 @@ const int restrictions_check[32] =
 
 bool CheckLineOfSight(int x1, int y1, int x2, int y2, int restriction_type)
 {
+  profiler_lineofsight_check_cur_tick++;
+  profiler_lineofsight_check_total++;
   int start_x = x1 / 32;
   int start_y = y1 / 32;
   int end_x = x2 / 32;

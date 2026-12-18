@@ -36,6 +36,8 @@ int profiler_executed_events[MAX_EVENTS + 1];
 int profiler_filter_check_cur_tick;
 int profiler_filter_check_total;
 int profiler_filter_check[MAX_EVENTS + 1];
+int profiler_lineofsight_check_cur_tick;
+int profiler_lineofsight_check_total;
 
 // Custom implementation of function HandleConditionsAndEvents
 DETOUR(0x00453B90, 0x004540DC, _Mod__HandleConditionsAndEvents);
@@ -244,6 +246,7 @@ DEFAULT_WIN_LOSE_EVENTS:
     // Reset profiler data
     profiler_executed_events_cur_tick = 0;
     profiler_filter_check_cur_tick = 0;
+    profiler_lineofsight_check_cur_tick = 0;
 
     // Evaluate conditions
     for (int condition_index = 0; condition_index < _gConditionCount; condition_index++)
