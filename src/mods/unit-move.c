@@ -324,6 +324,11 @@ LABEL_70:
           speed = (unsigned int)GetSpeed(unit_) >> 1;
 LABEL_64:
           posx2 = unit_->__posx2;
+          // New logic start
+          // Cap the minimum unit speed at 4.0 in order to prevent unit->pos.steps > 255 overflow
+          if (speed < 0x4000)
+            speed = 0x4000;
+          // New logic end
           unit_->Speed = speed;
           diff_x = abs(unit_->__PosX - posx2);
           diff_y = abs(unit_->__PosY - unit_->__posy2);
