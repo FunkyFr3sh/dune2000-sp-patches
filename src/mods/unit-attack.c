@@ -17,6 +17,7 @@
 // - Primary/secondary weapon priority
 // - Anti-Aircraft only weapons
 // - Weapon minimum range
+// - Delayed infantry shooting at specific animation frame
 
 bool IsUnitArmedAgainstLandTarget(Unit *unit)
 {
@@ -534,6 +535,28 @@ void Mod__UnitShootTarget(Unit *unit, char side, unsigned short index, int targe
   if ( unit_xpos != target_xpos || unit_ypos != target_ypos )
   {
     target_direction = GetFacing(unit_xpos, unit_ypos, target_xpos, target_ypos);
+    // Handle animation frame start
+    if (unit_template->ShootAtAnimFrame)
+    {
+      if (unit_template->__IsInfantry)
+      {
+        if (unit_->__Facing != target_direction)
+        {
+          TurnUnitInDirection(unit, target_direction);
+          return;
+        }
+        if (unit->__CurrentAnimType != 2 && unit->__CurrentAnimType != 6)
+        {
+          SetUnitAnimationType(unit, 2);
+          return;
+        }
+        if (unit->__CurrentAnimFrame - _UnitAnimTypeFrames[unit->__CurrentAnimType].x != unit_template->ShootAtAnimFrame)
+          return;
+      }
+      else if (unit->__CurrentAnimFrame != unit_template->ShootAtAnimFrame)
+        return;
+    }
+    // Handle animation frame end
     int target_xpos_normalized = target_xpos;
     int target_ypos_normalized = target_ypos;
     if (enemy_object_type == OBJECT_UNIT)

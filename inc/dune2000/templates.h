@@ -76,7 +76,8 @@ typedef struct UnitAtribStruct
   uint8_t NoAttackOrders;
   char SecondaryMuzzleFlash;
   char HarvDockAnimation;
-  char ZeroBytes[49];
+  uint8_t ShootAtAnimFrame;
+  char ZeroBytes[48];
 }UnitAtribStruct;
 
 typedef struct BuildingAtrbStruct
